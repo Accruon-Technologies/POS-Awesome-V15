@@ -110,7 +110,13 @@ export function usePosShift(openDialog) {
 			});
 	}
 
+	let closingInProgress = false;
+
 	function submit_closing_pos(data) {
+		if (closingInProgress) {
+			return;
+		}
+		closingInProgress = true;
 		frappe
 			.call("posawesome.posawesome.doctype.pos_closing_shift.pos_closing_shift.submit_closing_shift", {
 				closing_shift: data,
@@ -126,6 +132,9 @@ export function usePosShift(openDialog) {
 					});
 					check_opening_entry();
 				}
+			})
+			.finally(() => {
+				closingInProgress = false;
 			});
 	}
 

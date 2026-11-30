@@ -130,6 +130,7 @@
 							@click="handleSaveAndClear"
 							class="summary-btn"
 							:loading="saveLoading"
+							:disabled="actionBusy && !saveLoading"
 						>
 							{{ __("Save & Clear") }}
 						</v-btn>
@@ -144,6 +145,7 @@
 							@click="handleLoadDrafts"
 							class="white-text-btn summary-btn"
 							:loading="loadDraftsLoading"
+							:disabled="actionBusy && !loadDraftsLoading"
 						>
 							{{ __("Load Drafts") }}
 						</v-btn>
@@ -158,6 +160,7 @@
 							@click="handleSelectOrder"
 							class="summary-btn"
 							:loading="selectOrderLoading"
+							:disabled="actionBusy && !selectOrderLoading"
 						>
 							{{ __("Select S.O") }}
 						</v-btn>
@@ -172,6 +175,7 @@
 							@click="handleCancelSale"
 							class="summary-btn"
 							:loading="cancelLoading"
+							:disabled="actionBusy && !cancelLoading"
 						>
 							{{ __("Cancel Sale") }}
 						</v-btn>
@@ -186,6 +190,7 @@
 							@click="handleOpenReturns"
 							class="summary-btn"
 							:loading="returnsLoading"
+							:disabled="actionBusy && !returnsLoading"
 						>
 							{{ __("Sales Return") }}
 						</v-btn>
@@ -200,6 +205,7 @@
 							@click="handlePrintDraft"
 							class="summary-btn"
 							:loading="printLoading"
+							:disabled="actionBusy && !printLoading"
 						>
 							{{ __("Print Draft") }}
 						</v-btn>
@@ -214,6 +220,7 @@
 							@click="handleApplyOffers"
 							class="summary-btn"
 							:loading="applyOffersLoading"
+							:disabled="actionBusy && !applyOffersLoading"
 						>
 							{{ __("Apply Offers") }}
 						</v-btn>
@@ -229,6 +236,7 @@
 							@click="handleShowPayment"
 							class="summary-btn pay-btn"
 							:loading="paymentLoading"
+							:disabled="actionBusy && !paymentLoading"
 						>
 							{{ __("PAY") }}
 						</v-btn>
@@ -254,6 +262,17 @@ export default {
 		currencySymbol: Function,
 		discount_percentage_offer_name: [String, Number],
 		isNumber: Function,
+		// Action handlers. Declared as props (not emits) so the parent's
+		// @save-and-clear="..." listeners arrive as functions whose promises
+		// we can await - $emit() returns nothing, so it cannot be awaited.
+		onSaveAndClear: Function,
+		onLoadDrafts: Function,
+		onSelectOrder: Function,
+		onCancelSale: Function,
+		onOpenReturns: Function,
+		onPrintDraft: Function,
+		onApplyOffers: Function,
+		onShowPayment: Function,
 	},
 
 	data() {
@@ -267,6 +286,8 @@ export default {
 			printLoading: false,
 			applyOffersLoading: false,
 			paymentLoading: false,
+			// True while any action button is running; blocks repeat clicks
+			actionBusy: false,
 
 
 			payment_collection_role: null,
@@ -288,14 +309,6 @@ export default {
 		"update:additional_discount",
 		"update:additional_discount_percentage",
 		"update_discount_umount",
-		"save-and-clear",
-		"load-drafts",
-		"select-order",
-		"cancel-sale",
-		"open-returns",
-		"print-draft",
-		"apply-offers",
-		"show-payment",
 
 		// Send Sales Persons to parent
 		"sales-persons-loaded",
@@ -392,84 +405,52 @@ export default {
 			this.isEditingAdditionalDiscountPercentage = false;
 		},
 
-		async handleSaveAndClear() {
-			this.saveLoading = true;
-
+		// Run one action at a time: ignore clicks while an action is still
+		// in progress and keep the button loading until its handler settles.
+		async runAction(loadingKey, handler) {
+			if (this.actionBusy) {
+				return;
+			}
+			this.actionBusy = true;
+			this[loadingKey] = true;
 			try {
-				await this.$emit("save-and-clear");
+				await handler?.();
 			} finally {
-				this.saveLoading = false;
+				this[loadingKey] = false;
+				this.actionBusy = false;
 			}
 		},
 
-		async handleLoadDrafts() {
-			this.loadDraftsLoading = true;
-
-			try {
-				await this.$emit("load-drafts");
-			} finally {
-				this.loadDraftsLoading = false;
-			}
+		handleSaveAndClear() {
+			return this.runAction("saveLoading", this.onSaveAndClear);
 		},
 
-		async handleSelectOrder() {
-			this.selectOrderLoading = true;
-
-			try {
-				await this.$emit("select-order");
-			} finally {
-				this.selectOrderLoading = false;
-			}
+		handleLoadDrafts() {
+			return this.runAction("loadDraftsLoading", this.onLoadDrafts);
 		},
 
-		async handleCancelSale() {
-			this.cancelLoading = true;
-
-			try {
-				await this.$emit("cancel-sale");
-			} finally {
-				this.cancelLoading = false;
-			}
+		handleSelectOrder() {
+			return this.runAction("selectOrderLoading", this.onSelectOrder);
 		},
 
-		async handleOpenReturns() {
-			this.returnsLoading = true;
-
-			try {
-				await this.$emit("open-returns");
-			} finally {
-				this.returnsLoading = false;
-			}
+		handleCancelSale() {
+			return this.runAction("cancelLoading", this.onCancelSale);
 		},
 
-		async handlePrintDraft() {
-			this.printLoading = true;
-
-			try {
-				await this.$emit("print-draft");
-			} finally {
-				this.printLoading = false;
-			}
+		handleOpenReturns() {
+			return this.runAction("returnsLoading", this.onOpenReturns);
 		},
 
-		async handleApplyOffers() {
-			this.applyOffersLoading = true;
-
-			try {
-				await this.$emit("apply-offers");
-			} finally {
-				this.applyOffersLoading = false;
-			}
+		handlePrintDraft() {
+			return this.runAction("printLoading", this.onPrintDraft);
 		},
 
-		async handleShowPayment() {
-			this.paymentLoading = true;
+		handleApplyOffers() {
+			return this.runAction("applyOffersLoading", this.onApplyOffers);
+		},
 
-			try {
-				await this.$emit("show-payment");
-			} finally {
-				this.paymentLoading = false;
-			}
+		handleShowPayment() {
+			return this.runAction("paymentLoading", this.onShowPayment);
 		},
 
 

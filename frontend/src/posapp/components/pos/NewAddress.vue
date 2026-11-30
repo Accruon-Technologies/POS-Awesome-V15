@@ -63,7 +63,14 @@
 				<v-card-actions>
 					<v-spacer></v-spacer>
 					<v-btn color="error" theme="dark" @click="close_dialog">{{ __("Close") }}</v-btn>
-					<v-btn color="success" theme="dark" @click="submit_dialog">{{ __("Submit") }}</v-btn>
+					<v-btn
+						color="success"
+						theme="dark"
+						:loading="isSubmitting"
+						:disabled="isSubmitting"
+						@click="submit_dialog"
+						>{{ __("Submit") }}</v-btn
+					>
 				</v-card-actions>
 			</v-card>
 		</v-dialog>
@@ -74,6 +81,7 @@
 export default {
 	data: () => ({
 		addressDialog: false,
+		isSubmitting: false,
 		address: {},
 		customer: "",
 	}),
@@ -86,6 +94,10 @@ export default {
 
 		submit_dialog() {
 			var vm = this;
+			if (this.isSubmitting) {
+				return;
+			}
+			this.isSubmitting = true;
 			this.address.customer = this.customer;
 			this.address.doctype = "Customer";
 			frappe.call({
@@ -104,6 +116,9 @@ export default {
 						vm.customer = "";
 						vm.address = {};
 					}
+				},
+				always: () => {
+					vm.isSubmitting = false;
 				},
 			});
 		},

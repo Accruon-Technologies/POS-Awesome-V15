@@ -253,7 +253,7 @@ export default {
 		},
 
 		submit_dialog() {
-			if (!this.payments_methods.length || !this.company || !this.pos_profile) {
+			if (this.is_loading || !this.payments_methods.length || !this.company || !this.pos_profile) {
 				return;
 			}
 
@@ -276,8 +276,10 @@ export default {
 							console.error("Failed to cache opening data", e);
 						}
 						vm.close_opening_dialog();
-						vm.is_loading = false;
 					}
+				})
+				.finally(() => {
+					vm.is_loading = false;
 				});
 		},
 

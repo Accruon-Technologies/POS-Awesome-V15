@@ -186,7 +186,14 @@
 				<v-card-actions>
 					<v-spacer></v-spacer>
 					<v-btn color="error" theme="dark" @click="confirm_close">{{ __("Close") }}</v-btn>
-					<v-btn color="success" theme="dark" @click="submit_dialog">{{ __("Submit") }}</v-btn>
+					<v-btn
+						color="success"
+						theme="dark"
+						:loading="isSubmitting"
+						:disabled="isSubmitting"
+						@click="submit_dialog"
+						>{{ __("Submit") }}</v-btn
+					>
 				</v-card-actions>
 			</v-card>
 		</v-dialog>
@@ -224,6 +231,7 @@ import { useCustomersStore } from "../../stores/customersStore.js";
 
 export default {
 	data: () => ({
+		isSubmitting: false,
 		customerDialog: false,
 		confirmDialog: false,
 		pos_profile: "",
@@ -498,6 +506,9 @@ export default {
 		},
 		async submit_dialog() {
 			const vm = this;
+			if (this.isSubmitting) {
+				return;
+			}
 			if (!this.customer_name) {
 				frappe.throw(__("Customer Name is required"));
 				return;
@@ -591,19 +602,25 @@ export default {
 
 			const customersStore = useCustomersStore();
 
+			this.isSubmitting = true;
+
 			if (isOffline()) {
-				saveOfflineCustomer({ args: apiArgs });
-				vm.eventBus.emit("show_message", { title: __("Customer saved offline"), color: "warning" });
-				args.name = this.customer_name;
-				await customersStore.addOrUpdateCustomer({
-					name: args.name,
-					customer_name: args.customer_name,
-					mobile_no: args.mobile_no,
-					email_id: args.email_id,
-					tax_id: args.tax_id,
-					primary_address: args.address_line1,
-				});
-				vm.close_dialog();
+				try {
+					saveOfflineCustomer({ args: apiArgs });
+					vm.eventBus.emit("show_message", { title: __("Customer saved offline"), color: "warning" });
+					args.name = this.customer_name;
+					await customersStore.addOrUpdateCustomer({
+						name: args.name,
+						customer_name: args.customer_name,
+						mobile_no: args.mobile_no,
+						email_id: args.email_id,
+						tax_id: args.tax_id,
+						primary_address: args.address_line1,
+					});
+					vm.close_dialog();
+				} finally {
+					vm.isSubmitting = false;
+				}
 				return;
 			}
 
@@ -638,6 +655,9 @@ export default {
 							color: "error",
 						});
 					}
+				},
+				always: () => {
+					vm.isSubmitting = false;
 				},
 			});
 		},

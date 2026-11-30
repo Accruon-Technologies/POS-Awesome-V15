@@ -588,6 +588,9 @@ export default {
 			this.perform_search();
 		},
 		return_without_invoice() {
+			if (!this.invoicesDialog) {
+				return;
+			}
 			console.log("Starting return without invoice flow");
 			const invoice_doc = {};
 			invoice_doc.items = [];
@@ -598,6 +601,10 @@ export default {
 			this.invoicesDialog = false;
 		},
 		submit_dialog() {
+			// Dialog stays clickable while it fades out; ignore repeat clicks
+			if (!this.invoicesDialog) {
+				return;
+			}
 			if (this.selected.length > 0) {
 				console.log("Starting return with invoice flow");
 				const return_doc = this.selected[0];

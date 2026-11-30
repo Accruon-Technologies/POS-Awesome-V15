@@ -105,6 +105,10 @@ export default {
 		},
 
 		submit_dialog() {
+			// Dialog stays clickable while it fades out; ignore repeat clicks
+			if (!this.draftsDialog) {
+				return;
+			}
 			if (this.selected.length > 0) {
 				this.eventBus.emit("load_invoice", this.selected[0]);
 				this.draftsDialog = false;

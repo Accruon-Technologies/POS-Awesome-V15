@@ -946,6 +946,10 @@ export default {
 			this.overviewLoading = false;
 		},
 		submit_dialog() {
+			// Dialog stays clickable while it fades out; ignore repeat clicks
+			if (!this.closingDialog) {
+				return;
+			}
 			const invalid = (this.dialog_data.payments || []).some((p) =>
 				isNaN(parseFloat(p.closing_amount)),
 			);

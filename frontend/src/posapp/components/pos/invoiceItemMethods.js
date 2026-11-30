@@ -22,6 +22,20 @@ import { useItemsStore } from "../../stores/itemsStore.js";
 import { usePricingRulesStore } from "../../stores/pricingRulesStore.js";
 import { evaluatePricingRules } from "../../../lib/pricingEngine.js";
 
+// Run `fn` only if the same action is not already in flight for this
+// component; repeat calls (double clicks, held keyboard shortcuts) get the
+// promise of the running call instead of starting the action again.
+function runExclusive(vm, key, fn) {
+	if (vm[key]) {
+		return vm[key];
+	}
+	const promise = (async () => fn())().finally(() => {
+		vm[key] = null;
+	});
+	vm[key] = promise;
+	return promise;
+}
+
 /**
  * Currency Contract
  * - CC (Company Currency): this.pos_profile.currency (base currency for base_* fields)
@@ -1771,7 +1785,11 @@ export default {
 	},
 
 	// Save and clear the current invoice (draft logic)
-	async save_and_clear_invoice() {
+	save_and_clear_invoice() {
+		return runExclusive(this, "_save_and_clear_invoice_promise", () => this._save_and_clear_invoice());
+	},
+
+	async _save_and_clear_invoice() {
 		let old_invoice = null;
 		const doc = this.get_invoice_doc();
 
@@ -2609,7 +2627,11 @@ export default {
 	},
 
 	// Apply available offers, save the invoice, and reload it from backend
-	async apply_offers_and_reload() {
+	apply_offers_and_reload() {
+		return runExclusive(this, "_apply_offers_and_reload_promise", () => this._apply_offers_and_reload());
+	},
+
+	async _apply_offers_and_reload() {
 		try {
 			if (!Array.isArray(this.items) || this.items.length === 0) {
 				this.eventBus.emit("show_message", {
@@ -3164,7 +3186,11 @@ export default {
 	},
 
 	// Show payment dialog after validation and processing
-	async show_payment() {
+	show_payment() {
+		return runExclusive(this, "_show_payment_promise", () => this._show_payment());
+	},
+
+	async _show_payment() {
 		if (this._suppressClosePaymentsTimer) {
 			clearTimeout(this._suppressClosePaymentsTimer);
 			this._suppressClosePaymentsTimer = null;

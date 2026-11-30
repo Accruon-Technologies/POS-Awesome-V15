@@ -1574,6 +1574,10 @@ export default {
 		},
 		// Submit payment after validation
 		async submit(event, payment_received = false, print = false) {
+			// Ignore repeat clicks / shortcut presses while a submit is running
+			if (this.loading) {
+				return;
+			}
 			this.loading = true;
 			try {
 				// For return invoices, ensure payment amounts are negative

@@ -26,6 +26,8 @@
 						color="success"
 						theme="dark"
 						block
+						:loading="loading"
+						:disabled="loading"
 						@click="add_coupon(new_coupon)"
 					>
 						{{ __("add") }}
@@ -114,6 +116,9 @@ export default {
 			this.eventBus.emit("show_coupons", "false");
 		},
 		add_coupon(new_coupon) {
+			if (this.loading) {
+				return;
+			}
 			if (!this.customer || !new_coupon) {
 				this.eventBus.emit("show_message", {
 					title: __("Select a customer to use coupon"),
@@ -130,8 +135,12 @@ export default {
 				return;
 			}
 			const vm = this;
+			this.loading = true;
 			frappe.call({
 				method: "posawesome.posawesome.api.offers.get_pos_coupon",
+				always: () => {
+					vm.loading = false;
+				},
 				args: {
 					coupon: new_coupon,
 					customer: vm.customer,
