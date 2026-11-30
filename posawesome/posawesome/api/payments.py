@@ -7,7 +7,12 @@ import json
 import frappe
 from frappe.utils import nowdate, flt
 from frappe import _
-from erpnext.accounts.party import get_party_bank_account
+try:
+    # Current ERPNext keeps this helper with the Bank Account doctype
+    from erpnext.accounts.doctype.bank_account.bank_account import get_party_bank_account
+except ImportError:
+    # Older ERPNext releases exposed it from accounts.party
+    from erpnext.accounts.party import get_party_bank_account
 from erpnext.accounts.doctype.payment_request.payment_request import (
     get_dummy_message,
     get_existing_payment_request_amount,
